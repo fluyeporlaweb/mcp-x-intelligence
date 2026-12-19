@@ -1,3 +1,6 @@
+/** Legacy string arguments always belong to the original host. */
+export type ReadKey = string | { blipbirdKey: string };
+
 /** Structured error returned by every tool on failure. */
 export interface ToolError {
   error: true;
@@ -26,13 +29,17 @@ export function errorResult(message: string, tool: string, status?: number): Too
 }
 
 /**
- * Minimal HTTP client for twitterapi.io.
+ * Read-only X API client.
  * All requests authenticate via the x-api-key header.
  */
 export class TwitterClient {
-  private readonly baseUrl = "https://api.twitterapi.io";
+  private readonly baseUrl: string;
+  private readonly apiKey: string;
 
-  constructor(private readonly apiKey: string) {}
+  constructor(key: ReadKey) {
+    this.baseUrl = typeof key === "string" ? "https://api.twitterapi.io" : "https://api.blipbird.com";
+    this.apiKey = typeof key === "string" ? key : key.blipbirdKey;
+  }
 
   /**
    * Issues a GET request and returns the parsed JSON body.
@@ -53,6 +60,7 @@ export class TwitterClient {
     }
 
     const response = await fetch(url.toString(), {
+      redirect: "error",
       headers: {
         "X-API-Key": this.apiKey,
         "Accept": "application/json; charset=utf-8",
@@ -61,12 +69,17 @@ export class TwitterClient {
 
     if (!response.ok) {
       throw Object.assign(
-        new Error(`twitterapi.io error ${response.status}: ${response.statusText}`),
+        new Error(response.status === 410 && this.baseUrl === "https://api.twitterapi.io"
+          ? "TwitterAPI.io discontinued service (410). Configure x-blipbird-key."
+          : `X read error ${response.status}: ${response.statusText}`),
         { status: response.status },
       );
     }
 
-    const text = await response.text();
-    return JSON.parse(text) as T;
+    const data = await response.json<{ status?: string; error?: unknown }>();
+    if (data.error || data.status === "failed" || data.status === "error") {
+      throw new Error("X provider rejected the request");
+    }
+    return data as T;
   }
 }

@@ -1,4 +1,4 @@
-import { TwitterClient, ToolResult, errorResult } from "../client.js";
+import { type ReadKey, TwitterClient, ToolResult, errorResult } from "../client.js";
 
 /** JSON Schema definition for the get_trending_topics tool. */
 export const TRENDS_MANIFEST = {
@@ -31,10 +31,10 @@ interface TrendsArgs {
  *
  * @param args - Tool input arguments
  * @param args.woeid - Where On Earth ID (default: 1 = Worldwide)
- * @param apiKey - twitterapi.io API key
+ * @param apiKey - caller or gateway read key
  * @returns List of trending topics with name, tweet_volume, and url
  */
-export async function getTrendingTopics(args: TrendsArgs, apiKey: string): Promise<ToolResult> {
+export async function getTrendingTopics(args: TrendsArgs, apiKey: ReadKey): Promise<ToolResult> {
   const { woeid = 1 } = args;
 
   try {

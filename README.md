@@ -46,17 +46,18 @@ Claude Desktop · Claude Code · Cursor · Windsurf · Cline · Codex CLI · Gem
 
 ---
 
-### Option 2 — BYOK: Bring Your Own twitterapi.io Key (Free)
+### Option 2 — Bring your own read key
 
-Connect directly to our hosted endpoint using your own API key. No server setup needed — we host the MCP server for you.
+TwitterAPI.io discontinued service (HTTP 410). On a Worker running this
+version, send a separate paid Blipbird key in `x-blipbird-key` for X reads.
+Only send keys to a Worker you trust. The old `x-twitterapi-key` header
+remains bound to the original service. Supplying both headers returns 400.
 
-**Step 1 — Get a free twitterapi.io API key**
+For a private gateway, set the Worker secret `BLIPBIRD_API_KEY` and keep
+`WORKER_SECRET` enabled. A caller-provided key always takes precedence over the
+gateway key. No credential is needed for the CORS preflight.
 
-Sign up at [twitterapi.io](https://twitterapi.io?ref=fluyeporla666) and copy your key from the dashboard.
-
-**Step 2 — Add the MCP server to your AI client config**
-
-Pick your client below and replace `YOUR_TWITTERAPI_KEY` with your actual key.
+Pick your client below and replace `YOUR_BLIPBIRD_KEY` with your actual key.
 
 #### Claude Desktop on Windows
 
@@ -70,7 +71,7 @@ Config file: `%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming\Claude\claud
       "args": [
         "/c", "npx", "-y", "mcp-remote",
         "https://mcp-x-intelligence.fluyeporlaweb.workers.dev/mcp",
-        "--header", "x-twitterapi-key: YOUR_TWITTERAPI_KEY"
+        "--header", "x-blipbird-key: YOUR_BLIPBIRD_KEY"
       ]
     }
   }
@@ -89,7 +90,7 @@ Config file: `~/Library/Application Support/Claude/claude_desktop_config.json`
       "args": [
         "-y", "mcp-remote",
         "https://mcp-x-intelligence.fluyeporlaweb.workers.dev/mcp",
-        "--header", "x-twitterapi-key: YOUR_TWITTERAPI_KEY"
+        "--header", "x-blipbird-key: YOUR_BLIPBIRD_KEY"
       ]
     }
   }
@@ -167,7 +168,7 @@ a developer account approval process, OAuth 2.0 authentication setup,
 and custom integration work to connect with AI agents like Claude.
 
 mcp-x-intelligence removes all that friction.
-One API key from twitterapi.io, one config block, done.
+Use the header for your selected provider.
 
 | | Official X API | mcp-x-intelligence |
 |---|---|---|
@@ -191,7 +192,7 @@ The hosted endpoint at MCPize is always up to date.
 ### Tools not appearing in my AI client
 1. Check your config file has the correct JSON syntax
 2. Restart your AI client completely (not just the window)
-3. Verify your twitterapi.io key is valid at twitterapi.io/dashboard
+3. Verify the Worker supports your provider header and your key is valid
 
 ### Empty results
 Some queries may return no results if:

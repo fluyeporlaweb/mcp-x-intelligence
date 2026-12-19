@@ -1,4 +1,4 @@
-import { TwitterClient, ToolResult, errorResult } from "../client.js";
+import { type ReadKey, TwitterClient, ToolResult, errorResult } from "../client.js";
 
 /** JSON Schema definition for the analyze_account tool. */
 export const ACCOUNT_MANIFEST = {
@@ -40,10 +40,10 @@ function getUtcHour(timestamp: string): number {
  * @param args - Tool input arguments
  * @param args.username - X/Twitter username without @ symbol
  * @param args.tweets_limit - Number of recent tweets to analyze (default: 20)
- * @param apiKey - twitterapi.io API key
+ * @param apiKey - caller or gateway read key
  * @returns Followers, engagement metrics, top 5 posts, most active hours
  */
-export async function analyzeAccount(args: AccountArgs, apiKey: string): Promise<ToolResult> {
+export async function analyzeAccount(args: AccountArgs, apiKey: ReadKey): Promise<ToolResult> {
   const { username, tweets_limit = 20 } = args;
 
   try {

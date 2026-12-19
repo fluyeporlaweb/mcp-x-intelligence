@@ -2,10 +2,11 @@ import { SEARCH_MANIFEST, searchViralContent } from "./tools/search.js";
 import { ACCOUNT_MANIFEST, analyzeAccount } from "./tools/account.js";
 import { TRENDS_MANIFEST, getTrendingTopics } from "./tools/trends.js";
 import { NICHE_MANIFEST, getNicheLeaders } from "./tools/niche.js";
-import type { ToolResult } from "./client.js";
+import type { ReadKey, ToolResult } from "./client.js";
 
 export interface Env {
-  TWITTERAPI_KEY: string;
+  TWITTERAPI_KEY?: string;
+  BLIPBIRD_API_KEY?: string;
   WORKER_SECRET: string;
 }
 
@@ -19,7 +20,7 @@ const TOOLS_MANIFEST = [SEARCH_MANIFEST, ACCOUNT_MANIFEST, TRENDS_MANIFEST, NICH
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, x-api-key, x-twitterapi-key, x-worker-secret, X-MCP-Worker-Secret",
+  "Access-Control-Allow-Headers": "Content-Type, x-api-key, x-twitterapi-key, x-blipbird-key, x-worker-secret, X-MCP-Worker-Secret",
 };
 
 // JSON-RPC 2.0 error codes
@@ -59,7 +60,7 @@ function rpcError(id: string | number | null | undefined, code: number, message:
 /** Dispatches a single JSON-RPC request to the appropriate MCP handler. */
 async function handleRpcMessage(
   msg: JsonRpcRequest,
-  apiKey: string,
+  apiKey: ReadKey,
 ): Promise<unknown> {
   const { method, id, params } = msg;
 
@@ -135,18 +136,31 @@ export default {
       return jsonResponse(rpcError(null, ERR_INVALID_REQUEST, "Only POST is supported"), 405);
     }
 
+    const blipbirdKey = request.headers.get("x-blipbird-key")?.trim();
     const byokKey = request.headers.get("x-twitterapi-key");
     const workerSecret = request.headers.get("x-worker-secret")
       ?? request.headers.get("X-MCP-Worker-Secret");
 
-    let apiKey: string;
+    let apiKey: ReadKey;
 
-    if (byokKey) {
+    if (blipbirdKey && byokKey) {
+      return new Response("Supply only one X provider key", { status: 400, headers: CORS_HEADERS });
+    }
+    if (blipbirdKey) {
+      apiKey = { blipbirdKey };
+    } else if (byokKey) {
       // BYOK: caller supplies their own twitterapi.io key
       apiKey = byokKey;
     } else if (env.WORKER_SECRET && workerSecret && safeEqual(workerSecret, env.WORKER_SECRET)) {
       // Personal use / gateway: valid shared secret → use server's configured key
-      apiKey = env.TWITTERAPI_KEY;
+      const serverKey = env.BLIPBIRD_API_KEY?.trim();
+      if (serverKey) {
+        apiKey = { blipbirdKey: serverKey };
+      } else if (env.TWITTERAPI_KEY) {
+        apiKey = env.TWITTERAPI_KEY;
+      } else {
+        return new Response("X reader is not configured", { status: 503, headers: CORS_HEADERS });
+      }
     } else {
       // Fail closed. Callers with no key of their own must present the shared
       // secret — never trust a self-reported identity such as the user agent.
