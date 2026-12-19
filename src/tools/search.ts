@@ -1,4 +1,4 @@
-import { TwitterClient, ToolResult, errorResult } from "../client.js";
+import { type ReadKey, TwitterClient, ToolResult, errorResult } from "../client.js";
 
 /** JSON Schema definition for the search_viral_content tool. */
 export const SEARCH_MANIFEST = {
@@ -54,10 +54,10 @@ interface SearchArgs {
  * @param args.min_retweets - Minimum retweets threshold (default: 0)
  * @param args.hours_back - How many hours back to search (default: 48)
  * @param args.limit - Maximum number of results (default: 20)
- * @param apiKey - twitterapi.io API key
+ * @param apiKey - caller or gateway read key
  * @returns Array of viral tweets sorted by likes descending
  */
-export async function searchViralContent(args: SearchArgs, apiKey: string): Promise<ToolResult> {
+export async function searchViralContent(args: SearchArgs, apiKey: ReadKey): Promise<ToolResult> {
   const { query, min_likes = 50, min_retweets = 0, hours_back = 48, limit = 20 } = args;
 
   try {
